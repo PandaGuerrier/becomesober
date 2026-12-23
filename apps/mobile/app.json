@@ -87,6 +87,16 @@
     "owner": "pandaguerrier",
     "runtimeVersion": {
       "policy": "appVersion"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "90fbd624-d16d-4933-b0e8-9db78d2b01f4"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/90fbd624-d16d-4933-b0e8-9db78d2b01f4",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
     }
   }
 }

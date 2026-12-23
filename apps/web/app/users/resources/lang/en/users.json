@@ -283,6 +283,10 @@
         "title": "Settings",
         "description": "Update your profile"
       },
+      "stats": {
+        "title": "Statistics",
+        "description": "Downloads and usage"
+      },
       "users": {
         "title": "Users",
         "description": "Manage members and their roles"

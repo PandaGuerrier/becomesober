@@ -283,6 +283,10 @@
         "title": "Paramètres",
         "description": "Modifier ton profil"
       },
+      "stats": {
+        "title": "Statistiques",
+        "description": "Téléchargements et utilisation"
+      },
       "users": {
         "title": "Utilisateurs",
         "description": "Gérer les membres et leurs rôles"

@@ -283,6 +283,10 @@
         "title": "Configurações",
         "description": "Atualizar seu perfil"
       },
+      "stats": {
+        "title": "Estatísticas",
+        "description": "Downloads e uso"
+      },
       "users": {
         "title": "Usuários",
         "description": "Gerenciar membros e suas funções"

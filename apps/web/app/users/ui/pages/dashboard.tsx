@@ -1,5 +1,5 @@
 import { Link } from '@adonisjs/inertia/react'
-import { ChevronRight, KeyRound, Settings, Shield, UserPen } from 'lucide-react'
+import { ChartLine, ChevronRight, KeyRound, Settings, Shield, UserPen } from 'lucide-react'
 import type React from 'react'
 
 import { Badge } from '@workspace/ui/components/badge'
@@ -146,6 +146,14 @@ export default function DashboardPage({ account }: PageProps) {
                 title={t('users.dashboard.shortcuts.settings.title')}
                 description={t('users.dashboard.shortcuts.settings.description')}
               />
+              {can.viewStats && (
+                <QuickLink
+                  href="/stats"
+                  icon={<ChartLine />}
+                  title={t('users.dashboard.shortcuts.stats.title')}
+                  description={t('users.dashboard.shortcuts.stats.description')}
+                />
+              )}
               {can.manageUsers && (
                 <QuickLink
                   href="/users"
