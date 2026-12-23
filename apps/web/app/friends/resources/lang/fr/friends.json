@@ -1,0 +1,9 @@
+{
+  "errors": {
+    "not_found": "Aucun compte BecomeSober avec ce pseudo.",
+    "self": "C'est ton propre pseudo.",
+    "already": "Vous êtes déjà amis.",
+    "not_friends": "Tu ne peux soutenir que tes amis.",
+    "support_limit": "Tu lui as déjà envoyé plusieurs messages, laisse-lui un peu de temps."
+  }
+}
