@@ -17,7 +17,7 @@ export const moodOf = (value: Mood) => MOODS.find((mood) => mood.value === value
 
 export function MoodPicker({ value, onChange }: { value: Mood | null; onChange: (mood: Mood) => void }) {
   return (
-    <View className="flex-row gap-3">
+    <View className="flex-row gap-5">
       {MOODS.map((mood) => {
         const selected = mood.value === value;
         return (
@@ -30,13 +30,12 @@ export function MoodPicker({ value, onChange }: { value: Mood | null; onChange: 
               haptics.selection();
               onChange(mood.value);
             }}
-            className="flex-1 items-center gap-2 rounded-3xl py-4 active:opacity-70"
-            style={{
-              backgroundColor: selected ? 'rgba(139,92,246,0.35)' : 'rgba(255,255,255,0.07)',
-              borderWidth: 1.5,
-              borderColor: selected ? ACCENT.light : 'transparent',
-            }}>
-            <SymbolView name={mood.icon} size={26} tintColor={ACCENT.light} />
+            className="flex-1 items-center gap-3 active:opacity-70">
+            <View
+              className="aspect-square w-full items-center justify-center rounded-full"
+              style={{ backgroundColor: selected ? ACCENT.solid : 'rgba(255,255,255,0.1)' }}>
+              <SymbolView name={mood.icon} size={44} tintColor={selected ? '#ffffff' : ACCENT.light} />
+            </View>
             <ThemedText type="smallBold">{mood.label}</ThemedText>
           </Pressable>
         );

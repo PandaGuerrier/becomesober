@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { useAuth } from '@/features/auth/providers/auth-provider';
+import { sharedSoberSince } from '@/features/journey/lib/timers';
 import { useJourney } from '@/features/journey/providers/journey-provider';
 
 import { friendsApi } from '../api/friends-api';
@@ -19,7 +20,7 @@ export function useShareSobriety() {
   const [attempt, setAttempt] = useState(0);
   const sending = useRef(false);
 
-  const since = journey?.soberSince ?? null;
+  const since = journey ? sharedSoberSince(journey.timers) : null;
   const supportAskedAt = journey?.supportAskedAt ?? null;
   const known = user?.soberSince ?? null;
   const inStep = since !== null && known !== null && Date.parse(since) === Date.parse(known);

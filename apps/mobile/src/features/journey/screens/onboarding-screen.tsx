@@ -13,28 +13,44 @@ import { ACCENT } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 
 import { DateField } from '../components/date-field';
+import { DetailsFields } from '../components/habit-fields';
 import { MotivationsField, useMotivations } from '../components/motivations-field';
+import { hasDetails, NOTHING_CHOSEN, relevant } from '../lib/habits';
 import { askForReminders } from '../lib/reminders';
-import { needsMedicalNote, SUBSTANCES } from '../lib/substances';
+import { DETAILS_TITLE, SUBSTANCES } from '../lib/substances';
 import { dayLabel, nextNewYear } from '../lib/time';
+import { timersFor } from '../lib/timers';
 import { useJourney } from '../providers/journey-provider';
-import type { Substance } from '../types';
+import type { Quitting, Substance } from '../types';
 
-const STEPS = ['welcome', 'quitting', 'goal', 'why', 'motivations', 'date', 'reminder'] as const;
+type StepName = 'welcome' | 'quitting' | `details:${Substance}` | 'why' | 'motivations' | 'date' | 'reminder';
+
+/** One page per product being quit. */
+function stepsFor({ substances }: Quitting): StepName[] {
+  return [
+    'welcome',
+    'quitting',
+    ...SUBSTANCES.filter(({ value }) => substances.includes(value)).map(({ value }) => `details:${value}` as const),
+    'why',
+    'motivations',
+    'date',
+    'reminder',
+  ];
+}
 
 type When = 'now' | 'new-year' | 'custom';
 
 export default function OnboardingScreen() {
   const { start } = useJourney();
   const [index, setIndex] = useState(0);
-  const [quitting, setQuitting] = useState<Substance[]>([]);
-  const [goal, setGoal] = useState('');
+  const [quitting, setQuitting] = useState<Quitting>(NOTHING_CHOSEN);
   const [why, setWhy] = useState('');
   const motivations = useMotivations();
   const [when, setWhen] = useState<When | null>(null);
   const [customDate, setCustomDate] = useState(() => new Date());
 
-  const step = STEPS[index];
+  const steps = stepsFor(quitting);
+  const step = steps[index];
   const newYear = nextNewYear();
 
   const next = () => {
@@ -43,16 +59,16 @@ export default function OnboardingScreen() {
   };
 
   const finish = async (withReminder: boolean) => {
-    const dailyReminder = withReminder && (await askForReminders().catch(() => false));
     const date = when === 'custom' ? customDate : when === 'new-year' ? newYear : new Date();
+    // Without the daily reminder, the phone still says when the countdown ends.
+    const allowed = (withReminder || when !== 'now') && (await askForReminders().catch(() => false));
     haptics.success();
     start({
-      quitting,
-      goal: goal.trim(),
+      quitting: relevant(quitting),
+      timers: timersFor(relevant(quitting), date),
       why: why.trim(),
       motivations: motivations.all,
-      soberSince: date.toISOString(),
-      dailyReminder,
+      dailyReminder: withReminder && allowed,
     });
     router.replace('/home');
   };
@@ -67,12 +83,11 @@ export default function OnboardingScreen() {
               Ta décision. Tes raisons.
             </Text>
             <Text style={{ color: CINEMA.muted, fontSize: 16, lineHeight: 23 }}>
-              Écris ce que tu veux arrêter et pourquoi. L&apos;app compte le temps, garde tes mots et te les rend quand
-              tu en as besoin.
+              Un compteur pour chaque chose que tu arrêtes, et tes mots à toi pour tenir.
             </Text>
             <CinemaButton title="Commencer" onPress={next} />
             <Text style={{ color: CINEMA.muted, fontSize: 13, lineHeight: 18, textAlign: 'center' }}>
-              Sans compte. Ce que tu écris reste sur ton téléphone.
+              Sans compte. Ton parcours reste sur ton téléphone.
             </Text>
           </View>
         </SafeAreaView>
@@ -81,49 +96,35 @@ export default function OnboardingScreen() {
   }
 
   const toggle = (value: Substance) =>
-    setQuitting((current) => (current.includes(value) ? current.filter((item) => item !== value) : [...current, value]));
+    setQuitting((current) => ({
+      ...current,
+      substances: current.substances.includes(value)
+        ? current.substances.filter((item) => item !== value)
+        : [...current.substances, value],
+    }));
 
-  const screens: Record<Exclude<typeof step, 'welcome'>, ReactNode> = {
+  const screens: Record<Exclude<StepName, 'welcome' | `details:${Substance}`>, ReactNode> = {
     quitting: (
       <Step
         title="Qu'est-ce que tu veux arrêter ?"
         onNext={next}
-        disabled={!quitting.length}>
+        disabled={!quitting.substances.length}>
         <View className="flex-row flex-wrap gap-3">
           {SUBSTANCES.map((item) => (
             <Chip
               key={item.value}
               label={item.label}
-              selected={quitting.includes(item.value)}
+              selected={quitting.substances.includes(item.value)}
               onPress={() => toggle(item.value)}
             />
           ))}
         </View>
-        {needsMedicalNote(quitting) && (
-          <Text style={{ color: CINEMA.muted, fontSize: 14, lineHeight: 20 }}>
-            Avec certaines substances (alcool, benzodiazépines, opioïdes…), arrêter d&apos;un coup peut être dangereux.
-            Parles-en d&apos;abord à un médecin. Drogues Info Service répond aussi au 0 800 23 13 13.
-          </Text>
-        )}
-      </Step>
-    ),
-    goal: (
-      <Step title="Quel est ton objectif ?" hint="Avec tes mots. Il n'y a pas de bonne réponse." onNext={next} disabled={!goal.trim()}>
-        <TextField
-          key="goal"
-          value={goal}
-          onChangeText={setGoal}
-          placeholder="Ne plus fumer du tout, tenir un mois…"
-          autoFocus
-          multiline
-          maxLength={280}
-        />
       </Step>
     ),
     why: (
       <Step
         title="Pourquoi tu veux arrêter ?"
-        hint="Tu retrouveras ces mots ici les jours où c'est plus dur."
+        hint="On te le rappellera les jours plus durs."
         onNext={next}
         disabled={!why.trim()}>
         <TextField
@@ -140,14 +141,13 @@ export default function OnboardingScreen() {
     motivations: (
       <Step
         title="Qu'est-ce qui te motive ?"
-        hint="Des personnes, un projet, une envie. Tu pourras en ajouter plus tard."
         onNext={next}
         nextLabel={motivations.all.length ? 'Continuer' : 'Passer'}>
         <MotivationsField {...motivations.field} />
       </Step>
     ),
     date: (
-      <Step title="À partir de quand ?" hint="C'est toi qui choisis, et tu pourras changer." onNext={next} disabled={!when}>
+      <Step title="À partir de quand ?" onNext={next} disabled={!when}>
         <View className="flex-row flex-wrap gap-3">
           <Chip label="Maintenant" selected={when === 'now'} onPress={() => setWhen('now')} />
           <Chip label={`Le ${dayLabel(newYear)}`} selected={when === 'new-year'} onPress={() => setWhen('new-year')} />
@@ -156,9 +156,7 @@ export default function OnboardingScreen() {
         {when === 'custom' && (
           <>
             <DateField value={customDate} onChange={setCustomDate} />
-            <Text style={{ color: CINEMA.muted, fontSize: 14, lineHeight: 20 }}>
-              Tu as déjà arrêté ? Mets la date passée, le compteur partira de là.
-            </Text>
+            <Text style={{ color: CINEMA.muted, fontSize: 14, lineHeight: 20 }}>Déjà arrêté ? Mets la date passée.</Text>
           </>
         )}
       </Step>
@@ -166,13 +164,29 @@ export default function OnboardingScreen() {
     reminder: (
       <Step
         title="Un point chaque jour à 17 h ?"
-        hint="Une notification te demande comment s'est passée ta journée. Elle ne dit jamais ce que tu arrêtes."
+        hint="Une notification discrète, pour noter ta journée."
         onNext={() => finish(true)}
         nextLabel="Oui, à 17 h"
         onSkip={() => finish(false)}
       />
     ),
   };
+
+  const detailsPage = (substance: Substance) => (
+    <Step
+      title={DETAILS_TITLE[substance]}
+      hint={substance === 'drug' ? 'Ça reste sur ton téléphone.' : undefined}
+      onNext={next}
+      nextLabel={hasDetails(quitting, substance) ? 'Continuer' : 'Passer'}>
+      <DetailsFields substance={substance} quitting={quitting} onChange={setQuitting} />
+      {(substance === 'drug' || substance === 'other') && (
+        <Text style={{ color: CINEMA.muted, fontSize: 14, lineHeight: 20 }}>
+          Alcool, benzos, opioïdes : arrêter d&apos;un coup peut être dangereux. Parles-en d&apos;abord à un médecin, ou
+          au 0 800 23 13 13.
+        </Text>
+      )}
+    </Step>
+  );
 
   return (
     <CinemaBackdrop>
@@ -183,9 +197,9 @@ export default function OnboardingScreen() {
           </Pressable>
           <View
             accessible
-            accessibilityLabel={`Étape ${index} sur ${STEPS.length - 1}`}
+            accessibilityLabel={`Étape ${index} sur ${steps.length - 1}`}
             className="flex-1 flex-row gap-1.5">
-            {STEPS.slice(1).map((name, position) => (
+            {steps.slice(1).map((name, position) => (
               <View
                 key={name}
                 className="h-1 flex-1 rounded-full"
@@ -194,7 +208,7 @@ export default function OnboardingScreen() {
             ))}
           </View>
         </View>
-        {screens[step]}
+        {step.startsWith('details:') ? detailsPage(step.slice('details:'.length) as Substance) : screens[step as keyof typeof screens]}
       </SafeAreaView>
     </CinemaBackdrop>
   );

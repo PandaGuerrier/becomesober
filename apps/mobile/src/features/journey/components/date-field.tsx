@@ -10,7 +10,7 @@ import { dayLabel, timeLabel } from '../lib/time';
 export function DateField({ value, onChange }: { value: Date; onChange: (date: Date) => void }) {
   if (Platform.OS === 'ios') {
     return (
-      <View className="items-center rounded-full py-3" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
+      <View className="items-start">
         <DateTimePicker
           value={value}
           mode="datetime"

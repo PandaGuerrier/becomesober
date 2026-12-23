@@ -37,11 +37,12 @@ type RequestOptions = {
   method?: RequestTypes;
   body?: unknown;
   token?: string | null;
+  headers?: Record<string, string>;
 };
 
 export async function request<T>(
   path: string,
-  { method = RequestTypes.GET, body, token }: RequestOptions = {},
+  { method = RequestTypes.GET, body, token, headers }: RequestOptions = {},
 ) {
   // Uploads: fetch sets the multipart Content-Type itself, boundary included.
   const isForm = body instanceof FormData;
@@ -53,6 +54,7 @@ export async function request<T>(
       "X-User-Language": locale,
       "X-App-Version": APP_VERSION,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...headers,
     },
     body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
   }).catch(() => {

@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import type { Journey } from '../types';
 
 const DAILY_ID = 'daily-check-in';
+/** Followed by the date: timers can start at different moments. */
 const START_ID = 'start-day';
 const CHANNEL_ID = 'reminders';
 
@@ -32,7 +33,12 @@ export async function askForReminders(): Promise<boolean> {
  * show on a locked screen, so they never say what is being quit.
  */
 export async function scheduleReminders(journey: Journey | null) {
-  await Promise.all([DAILY_ID, START_ID].map((id) => Notifications.cancelScheduledNotificationAsync(id)));
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  await Promise.all(
+    scheduled
+      .filter(({ identifier }) => identifier === DAILY_ID || identifier.startsWith(START_ID))
+      .map(({ identifier }) => Notifications.cancelScheduledNotificationAsync(identifier)),
+  );
   if (!journey || !(await remindersAllowed())) return;
 
   if (journey.dailyReminder) {
@@ -52,14 +58,14 @@ export async function scheduleReminders(journey: Journey | null) {
     });
   }
 
-  const start = new Date(journey.soberSince);
-  // Chosen at midnight, told in the morning.
-  if (start.getHours() < 9) start.setHours(9, 0, 0, 0);
-  if (Date.parse(journey.soberSince) > Date.now()) {
+  // When a countdown reaches zero. Timers starting together say it once.
+  const starts = new Set(journey.timers.map((timer) => timer.soberSince));
+  for (const start of starts) {
+    if (Date.parse(start) <= Date.now()) continue;
     await Notifications.scheduleNotificationAsync({
-      identifier: START_ID,
-      content: { title: "C'est aujourd'hui", body: 'Le jour que tu as choisi est arrivé.' },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: start, channelId: CHANNEL_ID },
+      identifier: `${START_ID}-${start}`,
+      content: { title: "C'est TON moment", body: 'Ton compteur démarre maintenant.', sound: 'default' },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(start), channelId: CHANNEL_ID },
     });
   }
 }

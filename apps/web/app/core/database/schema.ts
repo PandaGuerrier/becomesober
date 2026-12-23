@@ -70,6 +70,50 @@ export class FriendshipSchema extends BaseModel {
   declare uuid: string
 }
 
+export class HelpConversationSchema extends BaseModel {
+  static $columns = ['createdAt', 'helperSeenAt', 'lastAuthor', 'lastMessageAt', 'personSeenAt', 'pushToken', 'tokenHash', 'updatedAt', 'uuid'] as const
+  $columns = HelpConversationSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare helperSeenAt: DateTime | null
+  @column()
+  declare lastAuthor: string
+  @column.dateTime()
+  declare lastMessageAt: DateTime
+  @column.dateTime()
+  declare personSeenAt: DateTime | null
+  @column()
+  declare pushToken: string | null
+  @column()
+  declare tokenHash: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column({ isPrimary: true })
+  declare uuid: string
+}
+
+export class HelpMessageSchema extends BaseModel {
+  static $columns = ['author', 'body', 'conversationUuid', 'createdAt', 'doneAt', 'kind', 'updatedAt', 'uuid'] as const
+  $columns = HelpMessageSchema.$columns
+  @column()
+  declare author: string
+  @column()
+  declare body: string | null
+  @column()
+  declare conversationUuid: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare doneAt: DateTime | null
+  @column()
+  declare kind: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column({ isPrimary: true })
+  declare uuid: string
+}
+
 export class InstallSchema extends BaseModel {
   static $columns = ['appVersion', 'createdAt', 'lastOpenedAt', 'platform', 'updatedAt', 'uuid'] as const
   $columns = InstallSchema.$columns

@@ -26,6 +26,7 @@
     "#marketing/*": "./app/marketing/*.js",
     "#friends/*": "./app/friends/*.js",
     "#installs/*": "./app/installs/*.js",
+    "#help/*": "./app/help/*.js",
     "#providers/*": "./providers/*.js",
     "#tests/*": "./tests/*.js",
     "#generated/*": "./.adonisjs/server/*.js"

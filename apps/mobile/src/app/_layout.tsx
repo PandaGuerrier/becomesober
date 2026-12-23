@@ -59,6 +59,12 @@ function RootNavigator() {
         <Stack.Screen name="checkin" options={{ presentation: 'modal' }} />
         <Stack.Screen name="relapse" options={{ presentation: 'modal' }} />
 
+        {/* The help chat (becomesober://talk), and the team's side of it. */}
+        <Stack.Screen name="talk" />
+        <Stack.Screen name="inbox/index" options={{ presentation: 'modal' }} />
+        {/* Opens over the inbox sheet: full screen, so the keyboard lifts the field by the right amount. */}
+        <Stack.Screen name="inbox/[id]" options={{ presentation: 'fullScreenModal' }} />
+
         {/* From the friends tab only. Not guarded by the session: a guard change would reset the
             tabs under them, so they close themselves once signed in. */}
         <Stack.Screen name="login" options={{ presentation: 'modal' }} />

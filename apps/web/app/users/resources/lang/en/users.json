@@ -210,7 +210,8 @@
     "leases": "Long term leases",
     "coupon": "Coupons",
     "premises": "Premises search",
-    "push": "Push notifications"
+    "push": "Push notifications",
+    "help": "Help"
   },
   "permissions": {
     "users": {
@@ -258,6 +259,9 @@
     },
     "push": {
       "broadcast": "Send a notification to everyone"
+    },
+    "help": {
+      "answer": "Answer people asking for help"
     }
   },
   "dashboard": {

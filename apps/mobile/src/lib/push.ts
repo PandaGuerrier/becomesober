@@ -5,14 +5,32 @@ import { Platform } from "react-native";
 import { request } from "@/lib/api";
 import { RequestTypes } from "@/lib/types/request-types";
 
+// As the API sends them in the notification's data.
+export const TALK_URL = "becomesober://talk";
+export const INBOX_URL = "becomesober://inbox/";
+export const inboxUrl = (id: string) => INBOX_URL + id;
+
+let chatOnScreen: string | null = null;
+
+/** While a chat is on screen its messages arrive there: no banner. Returns how to stop. */
+export function showingChat(url: string) {
+  chatOnScreen = url;
+  return () => {
+    if (chatOnScreen === url) chatOnScreen = null;
+  };
+}
+
 // Shown as a banner even while the app is open: a friend's support is worth interrupting for.
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-    shouldShowBanner: true,
-    shouldShowList: true,
-  }),
+  handleNotification: async ({ request: { content } }) => {
+    const show = chatOnScreen === null || content.data?.url !== chatOnScreen;
+    return {
+      shouldPlaySound: show,
+      shouldSetBadge: false,
+      shouldShowBanner: show,
+      shouldShowList: show,
+    };
+  },
 });
 
 /**

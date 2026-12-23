@@ -210,7 +210,8 @@
     "leases": "Locations longue durée",
     "coupon": "Coupons",
     "premises": "Recherche de locaux",
-    "push": "Notifications push"
+    "push": "Notifications push",
+    "help": "Aide"
   },
   "permissions": {
     "users": {
@@ -258,6 +259,9 @@
     },
     "push": {
       "broadcast": "Envoyer une notification à tous"
+    },
+    "help": {
+      "answer": "Répondre aux personnes qui demandent de l'aide"
     }
   },
   "dashboard": {

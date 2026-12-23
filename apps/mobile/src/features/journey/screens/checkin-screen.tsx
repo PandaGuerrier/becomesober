@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { GlowButton, GlowCard, SectionLabel } from '@/components/glow';
+import { GlowButton, SectionLabel } from '@/components/glow';
 import { ModalScreen } from '@/components/modal-screen';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,8 @@ import { haptics } from '@/lib/haptics';
 import { HelpLines } from '../components/help-lines';
 import { MoodPicker } from '../components/moods';
 import { OwnWords } from '../components/own-words';
-import { dayKey, hasStarted } from '../lib/time';
+import { dayKey } from '../lib/time';
+import { hasStarted } from '../lib/timers';
 import { useJourney } from '../providers/journey-provider';
 import type { Mood } from '../types';
 
@@ -41,11 +42,9 @@ export default function CheckInScreen() {
       <ModalScreen title="Journée difficile, et tu es là.">
         <Animated.View entering={FadeInDown.duration(500)} className="gap-6">
           <ThemedText className="text-[18px] leading-[27px]">
-            Une envie monte, puis redescend, souvent en quelques minutes. Voilà ce que tu avais écrit :
+            Une envie passe souvent en quelques minutes.
           </ThemedText>
-          <GlowCard lit>
-            <OwnWords journey={journey} />
-          </GlowCard>
+          <OwnWords journey={journey} />
           <GlowButton title="Fermer" onPress={close} />
           <View className="gap-3">
             <SectionLabel>Parler à quelqu&apos;un</SectionLabel>
@@ -60,16 +59,16 @@ export default function CheckInScreen() {
     <ModalScreen title="Comment s'est passée ta journée ?">
       <MoodPicker value={mood} onChange={setMood} />
       <TextField
-        label="Un mot sur ta journée (facultatif)"
+        accessibilityLabel="Un mot sur ta journée, facultatif"
         value={note}
         onChangeText={setNote}
-        placeholder="Ce qui a aidé, ce qui a été dur…"
+        placeholder="Un mot sur ta journée ? (facultatif)"
         multiline
         maxLength={1000}
       />
-      <View className="gap-3">
+      <View className="mt-auto gap-3">
         <GlowButton title="Enregistrer" disabled={!mood} onPress={save} />
-        {hasStarted(journey) && (
+        {journey.timers.some((timer) => hasStarted(timer)) && (
           <Button title="J'ai replongé" variant="ghost" onPress={() => router.replace('/relapse')} />
         )}
       </View>

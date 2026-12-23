@@ -9,6 +9,8 @@
 |
 */
 
+import { createHash } from 'node:crypto'
+
 import limiter from '@adonisjs/limiter/services/main'
 
 export const throttle = limiter.define('global', () => {
@@ -27,4 +29,16 @@ export const throttle = limiter.define('global', () => {
 // The questionnaire reports each step it shows, so a single visit sends a burst of requests.
 export const trackingThrottle = limiter.define('tracking', () => {
   return limiter.allowRequests(120).every('1 minute')
+})
+
+// Behind a craving there may be several tries: only bursts are stopped.
+export const helpOpenThrottle = limiter.define('help_open', () => {
+  return limiter.allowRequests(20).every('1 hour')
+})
+
+// The open chat asks for news every few seconds. Counted per conversation, not per network.
+export const helpThrottle = limiter.define('help', ({ request }) => {
+  const token = request.header('x-help-token')
+  const limit = limiter.allowRequests(120).every('1 minute')
+  return token ? limit.usingKey(createHash('sha256').update(token).digest('hex')) : limit
 })

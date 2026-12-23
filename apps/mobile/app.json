@@ -12,7 +12,7 @@
       "bundleIdentifier": "com.pandaguerrier.becomesober",
       "usesAppleSignIn": true,
       "appleTeamId": "7X9HX352A7",
-      "buildNumber": "1",
+      "buildNumber": "2",
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
@@ -96,7 +96,10 @@
     "updates": {
       "url": "https://u.expo.dev/90fbd624-d16d-4933-b0e8-9db78d2b01f4",
       "checkAutomatically": "ON_LOAD",
-      "fallbackToCacheTimeout": 0
+      "fallbackToCacheTimeout": 0,
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      }
     }
   }
 }

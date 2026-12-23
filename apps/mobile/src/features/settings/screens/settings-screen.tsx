@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
-import { GlowCard, SectionLabel } from '@/components/glow';
+import { SectionLabel } from '@/components/glow';
 import { ModalScreen } from '@/components/modal-screen';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,8 @@ import { AvatarEditor } from '@/features/account/components/avatar-editor';
 import { ProfileForm } from '@/features/account/components/profile-form';
 import { useAuth } from '@/features/auth/providers/auth-provider';
 import { friendsApi } from '@/features/friends/api/friends-api';
+import { helpApi } from '@/features/help/api/help-api';
+import { helpStorage } from '@/features/help/storage/help-storage';
 import { HelpLines } from '@/features/journey/components/help-lines';
 import { askForReminders } from '@/features/journey/lib/reminders';
 import { useJourney } from '@/features/journey/providers/journey-provider';
@@ -65,11 +67,22 @@ export default function SettingsScreen() {
     );
   };
 
+  const forgetConversation = async () => {
+    try {
+      const helpToken = await helpStorage.load();
+      if (!helpToken) return;
+      await helpApi.remove(helpToken);
+      await helpStorage.clear();
+    } catch (error) {
+      console.warn('Conversation not deleted', error);
+    }
+  };
+
   const confirmErase = () => {
     haptics.warning();
     Alert.alert(
       'Tout effacer ?',
-      'Ton compteur, tes raisons et ton journal seront effacés de ce téléphone. Personne ne pourra les retrouver.',
+      'Ton compteur, tes raisons, ton journal et ta conversation avec nous seront effacés. Personne ne pourra les retrouver.',
       [
         { text: 'Annuler', style: 'cancel' },
         {
@@ -82,7 +95,7 @@ export default function SettingsScreen() {
                 .then(() => updateUser({ ...user, soberSince: null }))
                 .catch((error) => console.warn('Sobriety date not cleared', error));
             }
-            router.dismissAll();
+            forgetConversation();
             erase();
           },
         },
@@ -92,14 +105,12 @@ export default function SettingsScreen() {
 
   return (
     <ModalScreen title="Réglages">
-      <GlowCard>
-        <Switch
-          label="Rappel de 17 h"
-          description="Chaque jour, on te demande comment s'est passée ta journée."
-          value={journey.dailyReminder}
-          onChange={toggleReminder}
-        />
-      </GlowCard>
+      <Switch
+        label="Rappel de 17 h"
+        description="Chaque jour, on te demande comment s'est passée ta journée."
+        value={journey.dailyReminder}
+        onChange={toggleReminder}
+      />
       <Button title="Modifier mon parcours" variant="outline" onPress={() => router.push('/edit')} />
 
       <View className="gap-3">
@@ -121,7 +132,7 @@ export default function SettingsScreen() {
         <SectionLabel>Mes données</SectionLabel>
         <ThemedText type="small" themeColor="textSecondary">
           Ton parcours est enregistré sur ce téléphone uniquement. Avec un compte, tes amis voient seulement depuis
-          quand tu es sobre.
+          quand tu es sobre. Ce que tu nous écris dans « On en parle ? » est anonyme et effacé après 90 jours.
         </ThemedText>
         <Button
           title="Confidentialité"

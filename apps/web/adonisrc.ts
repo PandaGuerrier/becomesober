@@ -101,6 +101,10 @@ export default defineConfig({
     //installs
     () => import('#installs/routes'),
 
+    //help
+    () => import('#help/start/events'),
+    () => import('#help/routes'),
+
     () => import('#core/routes'),
   ],
 

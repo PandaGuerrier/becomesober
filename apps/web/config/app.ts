@@ -31,6 +31,10 @@ export const http = defineConfig({
    */
   useAsyncLocalStorage: false,
 
+  // In production Traefik answers first, from Docker's private network: without this every
+  // visitor has its address and they all share one rate limit.
+  trustProxy: 'uniquelocal',
+
   /**
    * Manage cookies configuration. The settings for the session id cookie are
    * defined inside the "config/session.ts" file.

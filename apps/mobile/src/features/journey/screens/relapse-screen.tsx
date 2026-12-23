@@ -1,9 +1,9 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { GlowButton, GlowCard, SectionLabel } from '@/components/glow';
+import { Chip, GlowButton, SectionLabel } from '@/components/glow';
 import { ModalScreen } from '@/components/modal-screen';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
@@ -15,12 +15,15 @@ import { haptics } from '@/lib/haptics';
 import { HelpLines } from '../components/help-lines';
 import { OwnWords } from '../components/own-words';
 import { duration } from '../lib/time';
+import { elapsed, hasStarted } from '../lib/timers';
 import { useJourney } from '../providers/journey-provider';
 
 /** The counter goes back to zero; what the person wrote, and how long they held, stay. */
 export default function RelapseScreen() {
   const { journey, relapse } = useJourney();
   const { user } = useAuth();
+  const params = useLocalSearchParams<{ timer?: string }>();
+  const [picked, setPicked] = useState<string | null>(params.timer ?? null);
   const [reason, setReason] = useState('');
   const [askSupport, setAskSupport] = useState(false);
   const [held, setHeld] = useState<string | null>(null);
@@ -28,28 +31,25 @@ export default function RelapseScreen() {
 
   if (!journey) return null;
 
+  const running = journey.timers.filter((item) => hasStarted(item));
+  const timer = running.find(({ id }) => id === picked) ?? (running.length === 1 ? running[0] : null);
+
   const submit = () => {
-    setHeld(duration(Date.now() - Date.parse(journey.soberSince)));
+    if (!timer) return;
+    setHeld(duration(elapsed(timer)));
     setTold(askSupport);
-    relapse({ reason: reason.trim() || null, askSupport });
+    relapse({ timerId: timer.id, reason: reason.trim() || null, askSupport });
     haptics.success();
   };
 
   if (held !== null) {
     return (
-      <ModalScreen title="Merci de l'avoir écrit.">
+      <ModalScreen title={`Tu as tenu ${held}.`}>
         <Animated.View entering={FadeInDown.duration(500)} className="gap-6">
           <ThemedText className="text-[18px] leading-[27px]">
-            Le noter demande du courage. Tu as tenu {held}, et ce temps-là reste à toi. Une rechute fait souvent partie
-            du chemin : elle n&apos;efface rien.
+            Ce temps reste à toi. {told ? 'Tes amis vont être prévenus.' : ''}
           </ThemedText>
-          {told && (
-            <ThemedText themeColor="textSecondary">Tes amis vont être prévenus que tu as besoin de soutien.</ThemedText>
-          )}
-          <GlowCard lit>
-            <ThemedText className="text-[22px] leading-[28px] font-bold">Tes mots à toi</ThemedText>
-            <OwnWords journey={journey} />
-          </GlowCard>
+          <OwnWords journey={journey} />
           <View className="gap-3">
             <GlowButton title="Je repars maintenant" onPress={() => router.back()} />
             <Button title="Choisir une autre date" variant="outline" onPress={() => router.replace('/edit')} />
@@ -65,31 +65,31 @@ export default function RelapseScreen() {
 
   return (
     <ModalScreen title="Ça arrive.">
-      <ThemedText themeColor="textSecondary">
-        Tu peux écrire ce qui s&apos;est passé, pour toi. Ça reste sur ton téléphone, et ça peut t&apos;aider à voir
-        venir la prochaine envie.
-      </ThemedText>
+      {running.length > 1 && (
+        <View className="flex-row flex-wrap gap-2">
+          {running.map(({ id, label }) => (
+            <Chip key={id} label={label} selected={id === timer?.id} onPress={() => setPicked(id)} />
+          ))}
+        </View>
+      )}
       <TextField
-        label="Qu'est-ce qui s'est passé ? (facultatif)"
         value={reason}
         onChangeText={setReason}
-        placeholder="Une soirée, le stress, une dispute…"
+        placeholder="Qu'est-ce qui s'est passé ? (facultatif)"
+        accessibilityLabel="Qu'est-ce qui s'est passé ? Facultatif"
         multiline
         maxLength={1000}
       />
-      {user?.profileCompleted && (
-        <GlowCard>
+      <View className="mt-auto gap-6">
+        {user?.profileCompleted && (
           <Switch
-            label="Demander du soutien à mes amis"
-            description="Ils reçoivent une notification, sans la raison. Si tu ne coches pas, ils ne sont pas prévenus, mais ton nouveau compteur reste visible dans leur liste."
+            label="Prévenir mes amis"
+            description="Sans leur dire la raison."
             value={askSupport}
             onChange={setAskSupport}
           />
-        </GlowCard>
-      )}
-      <View className="gap-3">
-        <GlowButton title="Réinitialiser mon compteur" onPress={submit} />
-        <Button title="Annuler" variant="ghost" onPress={() => router.back()} />
+        )}
+        <GlowButton title="Réinitialiser" disabled={!timer} onPress={submit} />
       </View>
     </ModalScreen>
   );

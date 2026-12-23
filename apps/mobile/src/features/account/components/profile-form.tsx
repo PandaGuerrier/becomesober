@@ -3,7 +3,6 @@ import { View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { TextField } from '@/components/ui/text-field';
 import { useAuth } from '@/features/auth/providers/auth-provider';
 import { normalizeUsername, USERNAME_PATTERN } from '@/features/auth/lib/username';
@@ -33,38 +32,37 @@ export function ProfileForm() {
   }
 
   return (
-    <Card title="Profil" description="Tes amis te trouvent avec ton pseudo.">
-      <View className="gap-4">
-        <TextField
-          label="Pseudo"
-          value={username}
-          onChangeText={(next) => {
-            setUsername(next);
-            setSaved(false);
-          }}
-          placeholder="@pseudo"
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="done"
-          onSubmitEditing={submit}
-        />
-        {error && (
-          <ThemedText type="small" themeColor="danger">
-            {error}
-          </ThemedText>
-        )}
-        {saved && !dirty && (
-          <ThemedText type="small" themeColor="success">
-            Profil enregistré.
-          </ThemedText>
-        )}
-        <Button
-          title="Enregistrer"
-          loading={loading}
-          disabled={!dirty || !USERNAME_PATTERN.test(value)}
-          onPress={submit}
-        />
-      </View>
-    </Card>
+    <View className="gap-4">
+      <TextField
+        label="Pseudo"
+        hint="Tes amis te trouvent avec."
+        value={username}
+        onChangeText={(next) => {
+          setUsername(next);
+          setSaved(false);
+        }}
+        placeholder="@pseudo"
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType="done"
+        onSubmitEditing={submit}
+      />
+      {error && (
+        <ThemedText type="small" themeColor="danger">
+          {error}
+        </ThemedText>
+      )}
+      {saved && !dirty && (
+        <ThemedText type="small" themeColor="success">
+          Profil enregistré.
+        </ThemedText>
+      )}
+      <Button
+        title="Enregistrer"
+        loading={loading}
+        disabled={!dirty || !USERNAME_PATTERN.test(value)}
+        onPress={submit}
+      />
+    </View>
   );
 }

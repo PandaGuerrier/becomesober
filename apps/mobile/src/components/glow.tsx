@@ -1,30 +1,9 @@
-import { ActivityIndicator, Pressable, View, type ViewProps } from 'react-native';
+import { ActivityIndicator, Pressable } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ACCENT } from '@/constants/theme';
 import { cn } from '@/lib/cn';
 import { haptics } from '@/lib/haptics';
-
-/** A night card; `lit`, the violet light rises from its bottom edge. */
-export function GlowCard({ lit, className, style, ...rest }: ViewProps & { lit?: boolean }) {
-  return (
-    <View
-      className={cn('gap-4 overflow-hidden rounded-[28px] p-5', className)}
-      style={[
-        {
-          backgroundColor: '#120F1D',
-          borderWidth: 1,
-          borderColor: '#2E2A3D',
-          experimental_backgroundImage: lit
-            ? 'radial-gradient(ellipse at 50% 100%, rgba(139,92,246,0.55) 0%, rgba(109,40,217,0.22) 40%, rgba(7,7,11,0) 70%)'
-            : undefined,
-        },
-        style,
-      ]}
-      {...rest}
-    />
-  );
-}
 
 /** The lit violet pill: the one main action of a screen. */
 export function GlowButton({
@@ -68,11 +47,12 @@ export function GlowButton({
 }
 
 /** A choice that lights up when picked. */
-export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+/** A choice when `selected` is given, else a plain action. */
+export function Chip({ label, selected, onPress }: { label: string; selected?: boolean; onPress: () => void }) {
   return (
     <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: selected }}
+      accessibilityRole={selected === undefined ? 'button' : 'checkbox'}
+      accessibilityState={selected === undefined ? undefined : { checked: selected }}
       onPress={() => {
         haptics.selection();
         onPress();

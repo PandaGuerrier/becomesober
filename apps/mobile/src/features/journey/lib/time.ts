@@ -1,5 +1,3 @@
-import type { Journey } from '../types';
-
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
@@ -48,16 +46,4 @@ export function dateFromKey(key: string): Date {
 
 export function nextNewYear(now = new Date()): Date {
   return new Date(now.getFullYear() + 1, 0, 1);
-}
-
-export const hasStarted = (journey: Journey, now = Date.now()) => Date.parse(journey.soberSince) <= now;
-
-/** The longest attempt and all of them added up, the running one included. */
-export function totals(journey: Journey, now = Date.now()) {
-  const attempts = journey.relapses.map((relapse) => Date.parse(relapse.at) - Date.parse(relapse.startedAt));
-  attempts.push(Math.max(0, now - Date.parse(journey.soberSince)));
-  return {
-    longest: Math.max(...attempts),
-    total: attempts.reduce((sum, attempt) => sum + attempt, 0),
-  };
 }

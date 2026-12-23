@@ -1,15 +1,17 @@
 import { SymbolView } from 'expo-symbols';
 import { ScrollView, View } from 'react-native';
 
-import { GlowCard, SectionLabel } from '@/components/glow';
+import { SectionLabel } from '@/components/glow';
+import { NightScreen } from '@/components/night-screen';
 import { SafeAreaView } from '@/components/safe-area-view';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { ACCENT } from '@/constants/theme';
+import { ACCENT, DISPLAY_FONT } from '@/constants/theme';
 
 import { moodOf } from '../components/moods';
-import { dateFromKey, dayLabel, duration, hasStarted, totals } from '../lib/time';
+import { dateFromKey, dayLabel, duration } from '../lib/time';
+import { hasStarted, totals } from '../lib/timers';
 import { useJourney } from '../providers/journey-provider';
+import type { Journey, Timer } from '../types';
 
 const DAYS_SHOWN = 30;
 
@@ -17,36 +19,25 @@ export default function HistoryScreen() {
   const { journey } = useJourney();
   if (!journey) return null;
 
-  const { longest, total } = totals(journey);
-  const nothingYet = !hasStarted(journey) && !journey.relapses.length;
   const checkIns = Object.entries(journey.checkIns)
     .sort(([a], [b]) => b.localeCompare(a))
     .slice(0, DAYS_SHOWN);
 
   return (
-    <ThemedView className="flex-1">
+    <NightScreen>
       <SafeAreaView edges={['top']} className="flex-1">
-        <ScrollView contentContainerClassName="gap-6 px-5 pt-4 pb-32">
+        <ScrollView contentContainerClassName="gap-9 px-5 pt-4 pb-32">
           <ThemedText className="text-[30px] leading-[34px] font-bold">Mon parcours</ThemedText>
 
-          <GlowCard lit>
-            {nothingYet ? (
-              <ThemedText themeColor="textSecondary">
-                Ton parcours commence le {dayLabel(new Date(journey.soberSince))}.
-              </ThemedText>
-            ) : (
-              <>
-                <Total label="Temps sobre en tout" value={duration(total)} />
-                <Total label="Ma plus longue période" value={duration(longest)} />
-              </>
-            )}
-          </GlowCard>
+          {journey.timers.map((timer) => (
+            <TimerTotals key={timer.id} journey={journey} timer={timer} />
+          ))}
 
           <View className="gap-3">
             <SectionLabel>Mes journées</SectionLabel>
             {checkIns.length ? (
               checkIns.map(([key, entry]) => (
-                <View key={key} className="flex-row items-start gap-4 rounded-3xl bg-background-element p-4">
+                <View key={key} className="flex-row items-start gap-4 py-1">
                   <SymbolView name={moodOf(entry.mood).icon} size={22} tintColor={ACCENT.light} />
                   <View className="flex-1 gap-1">
                     <ThemedText type="smallBold">{dayLabel(dateFromKey(key))}</ThemedText>
@@ -67,9 +58,10 @@ export default function HistoryScreen() {
             <View className="gap-3">
               <SectionLabel>Ce que j&apos;ai déjà traversé</SectionLabel>
               {journey.relapses.map((relapse) => (
-                <View key={relapse.id} className="gap-1 rounded-3xl bg-background-element p-4">
+                <View key={relapse.id} className="gap-0.5 py-1">
                   <ThemedText type="smallBold">
-                    J&apos;ai tenu {duration(Date.parse(relapse.at) - Date.parse(relapse.startedAt))}
+                    {relapse.label && journey.timers.length > 1 ? `${relapse.label} : ` : ''}
+                    {duration(Date.parse(relapse.at) - Date.parse(relapse.startedAt))}
                   </ThemedText>
                   <ThemedText type="small" themeColor="textSecondary">
                     Jusqu&apos;au {dayLabel(new Date(relapse.at))}
@@ -81,17 +73,27 @@ export default function HistoryScreen() {
           )}
         </ScrollView>
       </SafeAreaView>
-    </ThemedView>
+    </NightScreen>
   );
 }
 
-function Total({ label, value }: { label: string; value: string }) {
+function TimerTotals({ journey, timer }: { journey: Journey; timer: Timer }) {
+  const { longest, total } = totals(journey, timer);
+  const started = hasStarted(timer) || total > 0;
   return (
-    <View className="gap-0.5">
-      <ThemedText type="small" style={{ color: ACCENT.light }}>
-        {label}
+    <View>
+      <ThemedText className="text-[18px] leading-[24px] font-bold" style={{ color: ACCENT.light }}>
+        {timer.label}
       </ThemedText>
-      <ThemedText className="text-[28px] leading-[34px] font-bold">{value}</ThemedText>
+      <ThemedText
+        adjustsFontSizeToFit
+        numberOfLines={1}
+        style={{ fontFamily: DISPLAY_FONT.extraBold, fontWeight: '800', fontSize: 60, lineHeight: 70, letterSpacing: -1.5 }}>
+        {started ? duration(total) : 'Bientôt'}
+      </ThemedText>
+      <ThemedText themeColor="textSecondary">
+        {started ? `en tout, record : ${duration(longest)}` : `Ça commence le ${dayLabel(new Date(timer.soberSince))}`}
+      </ThemedText>
     </View>
   );
 }

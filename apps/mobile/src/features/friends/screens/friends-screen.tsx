@@ -1,12 +1,12 @@
 import { router, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useCallback, useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { useCallback, useRef, useState, type ComponentRef } from 'react';
+import { AccessibilityInfo, Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
-import { GlowButton, GlowCard, SectionLabel } from '@/components/glow';
+import { GlowButton, SectionLabel } from '@/components/glow';
+import { NightScreen } from '@/components/night-screen';
 import { SafeAreaView } from '@/components/safe-area-view';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import { ACCENT } from '@/constants/theme';
@@ -17,6 +17,7 @@ import { errorMessage } from '@/lib/error-message';
 import { haptics } from '@/lib/haptics';
 
 import { friendsApi, type Friend, type FriendsOverview } from '../api/friends-api';
+import { FlyingHeart, type HeartLaunch } from '../components/flying-heart';
 import { FriendAvatar } from '../components/friend-avatar';
 
 export default function FriendsScreen() {
@@ -29,34 +30,30 @@ export default function FriendsScreen() {
 
 function GuestFriends() {
   return (
-    <ThemedView className="flex-1">
+    <NightScreen>
       <SafeAreaView edges={['top']} className="flex-1">
-        <View className="gap-6 px-5 pt-4">
-          <ThemedText className="text-[30px] leading-[34px] font-bold">Amis</ThemedText>
-          <GlowCard lit>
-            <ThemedText className="text-[24px] leading-[28px] font-bold">Avancer à plusieurs</ThemedText>
-            <ThemedText themeColor="textSecondary">
-              Voyez depuis combien de temps chacun est sobre, et envoyez-vous du soutien quand c&apos;est dur. Il faut un
-              compte, uniquement pour ça.
-            </ThemedText>
-            <GlowButton title="Retrouver mes amis" onPress={() => router.push('/login')} />
-          </GlowCard>
+        <View className="flex-1 justify-end gap-5 px-5 pb-32">
+          <ThemedText className="text-[52px] leading-[56px] font-bold">Avancer à plusieurs</ThemedText>
+          <ThemedText className="text-[18px] leading-[26px]" themeColor="textSecondary">
+            Vois depuis quand tes amis sont sobres, et soutenez-vous. Il faut un compte, juste pour ça.
+          </ThemedText>
+          <GlowButton title="Retrouver mes amis" onPress={() => router.push('/login')} />
         </View>
       </SafeAreaView>
-    </ThemedView>
+    </NightScreen>
   );
 }
 
 function ChooseUsername() {
   return (
-    <ThemedView className="flex-1">
+    <NightScreen>
       <SafeAreaView edges={['top']} className="flex-1">
         <View className="gap-6 px-5 pt-4">
           <ThemedText className="text-[30px] leading-[34px] font-bold">Choisis ton pseudo</ThemedText>
           <ProfileForm />
         </View>
       </SafeAreaView>
-    </ThemedView>
+    </NightScreen>
   );
 }
 
@@ -67,6 +64,8 @@ function FriendsList() {
   const [username, setUsername] = useState('');
   const [sending, setSending] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [hearts, setHearts] = useState<HeartLaunch[]>([]);
+  const nextHeart = useRef(0);
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -115,6 +114,17 @@ function FriendsList() {
     await load();
   };
 
+  // The heart leaves at once; if the server refuses, the usual error alert follows.
+  const support = (friend: Friend, x: number, y: number) => {
+    haptics.medium();
+    const id = nextHeart.current++;
+    setHearts((all) => [...all, { id, x, y }]);
+    act(friendsApi.support(token, friend.id), () => {
+      haptics.success();
+      AccessibilityInfo.announceForAccessibility(`${friend.name} va recevoir ton soutien.`);
+    });
+  };
+
   const confirmRemove = (friend: Friend) =>
     Alert.alert(`Retirer ${friend.name} ?`, 'Vous ne verrez plus vos compteurs.', [
       { text: 'Annuler', style: 'cancel' },
@@ -126,7 +136,7 @@ function FriendsList() {
     ]);
 
   return (
-    <ThemedView className="flex-1">
+    <NightScreen>
       <SafeAreaView edges={['top']} className="flex-1">
         <ScrollView
           keyboardShouldPersistTaps="handled"
@@ -146,7 +156,7 @@ function FriendsList() {
           <ThemedText className="text-[30px] leading-[34px] font-bold">Amis</ThemedText>
 
           {failed && (
-            <View className="gap-3 rounded-3xl bg-background-element p-4">
+            <View className="gap-3">
               <ThemedText type="small">Impossible de charger tes amis. Vérifie ta connexion.</ThemedText>
               <Button title="Réessayer" size="sm" variant="outline" onPress={load} />
             </View>
@@ -158,7 +168,7 @@ function FriendsList() {
               {data.incoming.map((request) => (
                 <View
                   key={request.friendshipId}
-                  className="flex-row items-center gap-3 rounded-3xl bg-background-element p-3">
+                  className="flex-row items-center gap-3 py-1">
                   <FriendAvatar friend={request} />
                   <ThemedText type="smallBold" numberOfLines={1} className="flex-1">
                     {request.name}
@@ -186,12 +196,7 @@ function FriendsList() {
                   key={friend.friendshipId}
                   friend={friend}
                   onRemove={() => confirmRemove(friend)}
-                  onSupport={() =>
-                    act(friendsApi.support(token, friend.id), () => {
-                      haptics.success();
-                      Alert.alert(`${friend.name} va recevoir ton soutien.`);
-                    })
-                  }
+                  onSupport={(x, y) => support(friend, x, y)}
                 />
               ))}
               {!data.friends.length && (
@@ -201,7 +206,7 @@ function FriendsList() {
                 </ThemedText>
               )}
               {data.outgoing.map((request) => (
-                <View key={request.friendshipId} className="flex-row items-center gap-3 p-3 opacity-70">
+                <View key={request.friendshipId} className="flex-row items-center gap-3 py-1 opacity-70">
                   <FriendAvatar friend={request} />
                   <ThemedText numberOfLines={1} className="flex-1">
                     {request.name}, en attente
@@ -217,8 +222,8 @@ function FriendsList() {
             </View>
           )}
 
-          <GlowCard>
-            <ThemedText className="text-[22px] leading-[28px] font-bold">Ajouter un ami</ThemedText>
+          <View className="gap-3">
+            <SectionLabel>Ajouter un ami</SectionLabel>
             <TextField
               value={username}
               onChangeText={setUsername}
@@ -230,10 +235,18 @@ function FriendsList() {
               onSubmitEditing={add}
             />
             <Button title="Envoyer la demande" loading={sending} disabled={!username.trim()} onPress={add} />
-          </GlowCard>
+          </View>
         </ScrollView>
       </SafeAreaView>
-    </ThemedView>
+      {hearts.map((heart) => (
+        <FlyingHeart
+          key={heart.id}
+          x={heart.x}
+          y={heart.y}
+          onDone={() => setHearts((all) => all.filter(({ id }) => id !== heart.id))}
+        />
+      ))}
+    </NightScreen>
   );
 }
 
@@ -252,8 +265,13 @@ function FriendRow({
 }: {
   friend: Friend;
   onRemove: () => void;
-  onSupport: () => void;
+  /** Called with the centre of the heart button, in window coordinates. */
+  onSupport: (x: number, y: number) => void;
 }) {
+  const heart = useRef<ComponentRef<typeof Pressable>>(null);
+  const support = () =>
+    heart.current?.measureInWindow((x, y, width, height) => onSupport(x + width / 2, y + height / 2));
+
   return (
     <Pressable
       onLongPress={onRemove}
@@ -262,11 +280,11 @@ function FriendRow({
         { name: 'support', label: 'Envoyer du soutien' },
         { name: 'remove', label: 'Retirer cet ami' },
       ]}
-      onAccessibilityAction={({ nativeEvent }) => (nativeEvent.actionName === 'remove' ? onRemove() : onSupport())}
-      className="flex-row items-center gap-3 rounded-3xl bg-background-element p-3">
-      <FriendAvatar friend={friend} size={48} />
+      onAccessibilityAction={({ nativeEvent }) => (nativeEvent.actionName === 'remove' ? onRemove() : support())}
+      className="flex-row items-center gap-3 py-1">
+      <FriendAvatar friend={friend} size={60} />
       <View className="flex-1 gap-0.5">
-        <ThemedText type="smallBold" numberOfLines={1} style={{ fontSize: 16 }}>
+        <ThemedText type="smallBold" numberOfLines={1} style={{ fontSize: 20, lineHeight: 26 }}>
           {friend.name}
         </ThemedText>
         <ThemedText type="small" style={{ color: ACCENT.light }}>
@@ -274,17 +292,15 @@ function FriendRow({
         </ThemedText>
       </View>
       <Pressable
+        ref={heart}
         accessibilityRole="button"
         accessibilityLabel={`Envoyer du soutien à ${friend.name}`}
-        onPress={() => {
-          haptics.medium();
-          onSupport();
-        }}
-        className="size-11 items-center justify-center rounded-full active:opacity-70"
-        style={{ backgroundColor: '#241F38' }}>
+        onPress={support}
+        className="size-14 items-center justify-center rounded-full active:opacity-70"
+        style={{ backgroundColor: 'rgba(255,255,255,0.1)' }}>
         <SymbolView
           name={{ ios: 'heart.fill', android: 'favorite', web: 'favorite' }}
-          size={18}
+          size={24}
           tintColor={ACCENT.light}
         />
       </Pressable>

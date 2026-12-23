@@ -203,8 +203,11 @@ function Arrow({ width, height }: { width: number; height: number }) {
   );
 }
 
-/** A still violet light rising from the bottom edge: the calm, ambient version of the glow. */
-export function VioletHorizon() {
+/**
+ * A still violet light rising from the bottom edge: the calm, ambient version of the glow.
+ * `soft`, it covers the whole height and stays dim enough to read text over it.
+ */
+export function VioletHorizon({ soft }: { soft?: boolean }) {
   return (
     <Animated.View
       entering={FadeIn.duration(900)}
@@ -215,8 +218,10 @@ export function VioletHorizon() {
         left: '-40%',
         right: '-40%',
         bottom: 0,
-        height: '75%',
-        backgroundImage: `radial-gradient(ellipse at 50% 100%, ${ACCENT.glowCore} 0%, ${ACCENT.glowMid} 22%, ${ACCENT.glowEdge} 45%, rgba(109,40,217,0) 72%)`,
+        height: soft ? '100%' : '75%',
+        backgroundImage: soft
+          ? 'radial-gradient(ellipse at 50% 100%, rgba(124,58,237,0.62) 0%, rgba(109,40,217,0.42) 35%, rgba(76,29,149,0.22) 65%, rgba(76,29,149,0) 100%)'
+          : `radial-gradient(ellipse at 50% 100%, ${ACCENT.glowCore} 0%, ${ACCENT.glowMid} 22%, ${ACCENT.glowEdge} 45%, rgba(109,40,217,0) 72%)`,
       }}
     />
   );

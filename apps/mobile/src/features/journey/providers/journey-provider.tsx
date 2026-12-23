@@ -11,8 +11,8 @@ type JourneyContextValue = {
   start: (draft: JourneyDraft) => void;
   update: (changes: Partial<Journey>) => void;
   checkIn: (entry: CheckIn) => void;
-  /** Files the running attempt with its reason and starts a new one now. */
-  relapse: (input: { reason: string | null; askSupport: boolean }) => void;
+  /** Files the timer's running attempt with its reason and starts a new one now. */
+  relapse: (input: { timerId: string; reason: string | null; askSupport: boolean }) => void;
   erase: () => void;
 };
 
@@ -39,12 +39,12 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const soberSince = journey?.soberSince;
+  const starts = journey?.timers.map((timer) => timer.soberSince).join();
   const dailyReminder = journey?.dailyReminder;
   useEffect(() => {
     if (loading) return;
     scheduleReminders(current.current).catch((error) => console.warn('Reminders not scheduled', error));
-  }, [loading, soberSince, dailyReminder]);
+  }, [loading, starts, dailyReminder]);
 
   const update = useCallback(
     (changes: Partial<Journey>) => {
@@ -54,18 +54,22 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
   );
 
   const start = (draft: JourneyDraft) =>
-    commit({ version: 1, ...draft, relapses: [], checkIns: {}, supportAskedAt: null });
+    commit({ version: 2, ...draft, relapses: [], checkIns: {}, supportAskedAt: null });
 
   const checkIn = (entry: CheckIn) =>
     update({ checkIns: { ...current.current?.checkIns, [dayKey()]: entry } });
 
-  const relapse = ({ reason, askSupport }: { reason: string | null; askSupport: boolean }) => {
-    if (!current.current) return;
+  const relapse = ({ timerId, reason, askSupport }: { timerId: string; reason: string | null; askSupport: boolean }) => {
+    const timer = current.current?.timers.find(({ id }) => id === timerId);
+    if (!current.current || !timer) return;
     const at = new Date().toISOString();
     update({
-      soberSince: at,
+      timers: current.current.timers.map((item) => (item === timer ? { ...item, soberSince: at } : item)),
       supportAskedAt: askSupport ? at : null,
-      relapses: [{ id: at, at, startedAt: current.current.soberSince, reason }, ...current.current.relapses],
+      relapses: [
+        { id: at, timerId, label: timer.label, at, startedAt: timer.soberSince, reason },
+        ...current.current.relapses,
+      ],
     });
   };
 

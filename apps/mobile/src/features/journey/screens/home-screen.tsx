@@ -1,21 +1,24 @@
 import { router } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { GlowCard, SectionLabel } from '@/components/glow';
+import { Chip, GlowButton, SectionLabel } from '@/components/glow';
+import { NightScreen } from '@/components/night-screen';
 import { SafeAreaView } from '@/components/safe-area-view';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Button } from '@/components/ui/button';
 import { Wordmark } from '@/components/wordmark';
 import { ACCENT } from '@/constants/theme';
+import { useHelpStatus } from '@/features/help/hooks/use-help-status';
 import { useTheme } from '@/hooks/use-theme';
+import { haptics } from '@/lib/haptics';
 
 import { Counter } from '../components/counter';
 import { moodOf } from '../components/moods';
 import { OwnWords } from '../components/own-words';
 import { useNow } from '../hooks/use-now';
-import { dayKey, hasStarted } from '../lib/time';
+import { dayKey } from '../lib/time';
+import { hasStarted } from '../lib/timers';
 import { useJourney } from '../providers/journey-provider';
 
 export default function HomeScreen() {
@@ -23,86 +26,150 @@ export default function HomeScreen() {
   const theme = useTheme();
   // Keeps the day and the start fresh while the screen stays open past them.
   const now = useNow();
+  const { replied, helper, waiting } = useHelpStatus();
+  const [selected, setSelected] = useState<string | null>(null);
   if (!journey) return null;
 
-  const started = hasStarted(journey, now);
+  const { timers } = journey;
+  const timer = timers.find(({ id }) => id === selected) ?? timers[0];
   const today = journey.checkIns[dayKey(new Date(now))];
 
+  const startNow = () => {
+    haptics.success();
+    const soberSince = new Date().toISOString();
+    update({ timers: timers.map((item) => (item === timer ? { ...item, soberSince } : item)) });
+  };
+
   return (
-    <ThemedView className="flex-1">
+    <NightScreen>
       <SafeAreaView edges={['top']} className="flex-1">
-        <ScrollView contentContainerClassName="gap-6 px-5 pt-3 pb-32">
-          <View className="flex-row items-center justify-between">
-            <Wordmark size={26} />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Réglages"
-              hitSlop={8}
-              onPress={() => router.push('/settings')}
-              className="size-10 items-center justify-center rounded-full bg-background-element active:opacity-70">
-              <SymbolView
-                name={{ ios: 'gearshape.fill', android: 'settings', web: 'settings' }}
-                size={18}
-                tintColor={theme.textSecondary}
+        <ScrollView contentContainerClassName="gap-8 pb-32">
+          <View className="gap-6 pt-3">
+            <View className="flex-row items-center justify-between px-5">
+              <Wordmark size={26} />
+              <View className="flex-row gap-3">
+                {helper && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Messages, ${waiting} à lire`}
+                    hitSlop={6}
+                    onPress={() => router.push('/inbox')}
+                    className="h-10 min-w-10 flex-row items-center justify-center gap-1.5 rounded-full px-3 active:opacity-70"
+                    style={{ backgroundColor: waiting ? ACCENT.solid : 'rgba(255,255,255,0.1)' }}>
+                    <SymbolView
+                      name={{ ios: 'tray.fill', android: 'inbox', web: 'inbox' }}
+                      size={18}
+                      tintColor={waiting ? '#ffffff' : theme.textSecondary}
+                    />
+                    {waiting > 0 && <ThemedText type="smallBold">{waiting}</ThemedText>}
+                  </Pressable>
+                )}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Réglages"
+                  hitSlop={6}
+                  onPress={() => router.push('/settings')}
+                  className="size-10 items-center justify-center rounded-full bg-[rgba(255,255,255,0.1)] active:opacity-70">
+                  <SymbolView
+                    name={{ ios: 'gearshape.fill', android: 'settings', web: 'settings' }}
+                    size={18}
+                    tintColor={theme.textSecondary}
+                  />
+                </Pressable>
+              </View>
+            </View>
+
+            {timers.length > 1 && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                className="grow-0"
+                contentContainerClassName="gap-2 px-5">
+                {timers.map((item) => (
+                  <Chip
+                    key={item.id}
+                    label={item.label}
+                    selected={item === timer}
+                    onPress={() => setSelected(item.id)}
+                  />
+                ))}
+              </ScrollView>
+            )}
+
+            {/* Its own bars for each timer: switching must not slide one's into the other's. */}
+            <Counter key={timer.id} timer={timer} />
+
+            <View className="flex-row px-5">
+              <Action
+                label="Ma journée"
+                icon={today ? moodOf(today.mood).icon : { ios: 'pencil', android: 'edit', web: 'edit' }}
+                lit={!today}
+                onPress={() => router.push('/checkin')}
               />
-            </Pressable>
+              <Action
+                label="Modifier"
+                icon={{ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }}
+                onPress={() => router.push('/edit')}
+              />
+              {hasStarted(timer, now) ? (
+                <Action
+                  label="Réinitialiser"
+                  icon={{ ios: 'arrow.counterclockwise', android: 'restart_alt', web: 'restart_alt' }}
+                  onPress={() => router.push({ pathname: '/relapse', params: { timer: timer.id } })}
+                />
+              ) : (
+                <Action
+                  label="Commencer"
+                  icon={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }}
+                  onPress={startNow}
+                />
+              )}
+            </View>
+
+            <View className="px-5">
+              <GlowButton
+                title={replied ? 'Tu as une réponse' : 'Envie forte ? On en parle'}
+                onPress={() => router.push('/talk')}
+              />
+            </View>
           </View>
 
-          <GlowCard lit>
-            <Counter soberSince={journey.soberSince} />
-            {started ? (
-              <Button title="Réinitialiser" variant="outline" onPress={() => router.push('/relapse')} />
-            ) : (
-              <View className="gap-3">
-                <Button title="Changer la date" variant="outline" onPress={() => router.push('/edit')} />
-                <Button
-                  title="Commencer maintenant"
-                  variant="ghost"
-                  onPress={() => update({ soberSince: new Date().toISOString() })}
-                />
-              </View>
-            )}
-          </GlowCard>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/checkin')}
-            className="flex-row items-center gap-4 rounded-[28px] p-5 active:opacity-70"
-            style={{ backgroundColor: theme.backgroundElement, borderWidth: 1, borderColor: '#2E2A3D' }}>
-            <View
-              className="size-11 items-center justify-center rounded-full"
-              style={{ backgroundColor: 'rgba(139,92,246,0.18)' }}>
-              <SymbolView
-                name={today ? moodOf(today.mood).icon : { ios: 'pencil', android: 'edit', web: 'edit' }}
-                size={20}
-                tintColor={ACCENT.light}
-              />
-            </View>
-            <View className="flex-1 gap-0.5">
-              <ThemedText type="smallBold" style={{ fontSize: 16 }}>
-                {today ? `Aujourd'hui : ${moodOf(today.mood).label.toLowerCase()}` : "Comment s'est passée ta journée ?"}
-              </ThemedText>
-              <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
-                {today ? (today.note ?? 'Touche pour ajouter un mot.') : 'Note-le en deux secondes.'}
-              </ThemedText>
-            </View>
-          </Pressable>
-
-          <View className="gap-3">
-            <View className="flex-row items-center justify-between">
-              <SectionLabel>Mes raisons</SectionLabel>
-              <Pressable accessibilityRole="button" hitSlop={12} onPress={() => router.push('/edit')}>
-                <ThemedText type="smallBold" style={{ color: ACCENT.light }}>
-                  Modifier
-                </ThemedText>
-              </Pressable>
-            </View>
-            <GlowCard>
-              <OwnWords journey={journey} />
-            </GlowCard>
+          <View className="gap-5 px-5">
+            <SectionLabel>Mes raisons</SectionLabel>
+            <OwnWords journey={journey} />
           </View>
         </ScrollView>
       </SafeAreaView>
-    </ThemedView>
+    </NightScreen>
+  );
+}
+
+function Action({
+  label,
+  icon,
+  lit,
+  onPress,
+}: {
+  label: string;
+  icon: SymbolViewProps['name'];
+  /** Something is waiting there. */
+  lit?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      className="flex-1 items-center gap-2 active:opacity-70">
+      <View
+        className="size-14 items-center justify-center rounded-full"
+        style={{ backgroundColor: lit ? ACCENT.solid : 'rgba(255,255,255,0.1)' }}>
+        <SymbolView name={icon} size={22} tintColor={lit ? '#ffffff' : ACCENT.light} />
+      </View>
+      <ThemedText type="small" themeColor="textSecondary">
+        {label}
+      </ThemedText>
+    </Pressable>
   );
 }

@@ -12,6 +12,7 @@ export const PERMISSIONS = {
   rolesDelete: 'roles.delete',
   statsView: 'stats.view',
   pushBroadcast: 'push.broadcast',
+  helpAnswer: 'help.answer',
 } as const
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS]

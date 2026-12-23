@@ -5,7 +5,7 @@ export default function PrivacyContent() {
       <section>
         <h3>Ce qui reste sur ton téléphone</h3>
         <p>
-          Ce que tu arrêtes, ton objectif, tes raisons, tes motivations, ton journal du soir et les
+          Ce que tu arrêtes (taux de nicotine, drogues et régularité compris), tes raisons, tes motivations, ton journal du soir et les
           raisons d'une rechute sont enregistrés uniquement sur ton téléphone. BecomeSober ne les
           reçoit jamais et ne peut pas les lire. Ils peuvent être inclus dans la sauvegarde de ton
           téléphone (iCloud par exemple) si tu l'as activée.
@@ -19,6 +19,23 @@ export default function PrivacyContent() {
           téléchargements, l'app envoie à son lancement un identifiant aléatoire, le type de
           téléphone (iOS ou Android) et sa version. Cet identifiant n'est relié ni à toi, ni à ton
           compte.
+        </p>
+      </section>
+
+      <section>
+        <h3>« On en parle ? »</h3>
+        <p>
+          Si tu choisis de nous écrire, tes messages sont envoyés à BecomeSober et lus par les
+          membres de l'équipe qui répondent. Cette conversation est anonyme : elle n'est reliée ni à
+          ton nom, ni à ton compte, ni à ton parcours. Comme tes messages peuvent parler de ta santé,
+          ils ne sont enregistrés que parce que tu décides de les envoyer, et ils sont chiffrés. Avec
+          elle est gardé le jeton de notification de ton appareil, si tu l'autorises, pour te
+          prévenir d'une réponse.
+        </p>
+        <p>
+          Tu peux supprimer la conversation à tout moment depuis l'app. Sinon elle est effacée 90
+          jours après le dernier message. Ce n'est pas un service d'urgence : en cas de danger,
+          appelle le 15.
         </p>
       </section>
 
@@ -51,7 +68,7 @@ export default function PrivacyContent() {
       <section>
         <h3>Services tiers</h3>
         <p>
-          Les e-mails de connexion sont envoyés via Resend et les notifications entre amis via Expo,
+          Les e-mails de connexion sont envoyés via Resend et les notifications via Expo,
           Apple et Google. Les données sont hébergées par OVH, dans l'Union européenne.
         </p>
       </section>

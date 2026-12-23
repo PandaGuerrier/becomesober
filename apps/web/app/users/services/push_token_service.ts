@@ -13,6 +13,9 @@ const EXPO_BATCH = 100
 
 type ExpoTicket = { status: 'ok' } | { status: 'error'; details?: { error?: string } }
 
+const isGone = (ticket: ExpoTicket | undefined) =>
+  ticket?.status === 'error' && ticket.details?.error === 'DeviceNotRegistered'
+
 export default class PushTokenService {
   async register(input: RegisterPushTokenInput): Promise<PushToken> {
     return PushToken.updateOrCreate(
@@ -35,6 +38,20 @@ export default class PushTokenService {
       await this.send(tokens, () => message)
     } catch (error) {
       logger.warn({ err: error, user: userUuid }, 'Push notification not sent')
+    }
+  }
+
+  /**
+   * One device that belongs to no account. Never throws either. Returns true when Expo says the
+   * device is gone, so the caller forgets it.
+   */
+  async notifyDevice(token: string, message: PushMessage): Promise<boolean> {
+    try {
+      const [ticket] = await this.post([{ to: token, sound: 'default', ...message }])
+      return isGone(ticket)
+    } catch (error) {
+      logger.warn({ err: error }, 'Push notification not sent')
+      return false
     }
   }
 
@@ -68,24 +85,14 @@ export default class PushTokenService {
   ): Promise<number> {
     if (tokens.length === 0) return 0
 
-    const response = await fetch(EXPO_PUSH_URL, {
-      method: 'POST',
-      headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-      body: JSON.stringify(
-        tokens.map(({ token, platform }) => ({
-          to: token,
-          sound: 'default',
-          ...messageFor(platform),
-        }))
-      ),
-    })
-    if (!response.ok) throw new Error(`Expo push answered ${response.status}`)
-
-    const { data } = (await response.json()) as { data: ExpoTicket[] }
-    const gone = tokens.filter((_, index) => {
-      const ticket = data[index]
-      return ticket?.status === 'error' && ticket.details?.error === 'DeviceNotRegistered'
-    })
+    const tickets = await this.post(
+      tokens.map(({ token, platform }) => ({
+        to: token,
+        sound: 'default',
+        ...messageFor(platform),
+      }))
+    )
+    const gone = tokens.filter((_, index) => isGone(tickets[index]))
     if (gone.length > 0) {
       await PushToken.query()
         .whereIn(
@@ -94,6 +101,18 @@ export default class PushTokenService {
         )
         .delete()
     }
-    return data.filter((ticket) => ticket.status === 'ok').length
+    return tickets.filter((ticket) => ticket.status === 'ok').length
+  }
+
+  private async post(messages: object[]): Promise<ExpoTicket[]> {
+    const response = await fetch(EXPO_PUSH_URL, {
+      method: 'POST',
+      headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify(messages),
+    })
+    if (!response.ok) throw new Error(`Expo push answered ${response.status}`)
+
+    const { data } = (await response.json()) as { data: ExpoTicket[] }
+    return data
   }
 }
