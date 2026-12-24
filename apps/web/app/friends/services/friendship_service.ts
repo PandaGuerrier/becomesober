@@ -3,6 +3,7 @@ import { DateTime } from 'luxon'
 
 import FriendshipException from '#friends/exceptions/friendship_exception'
 import Friendship from '#friends/models/friendship'
+import UserBlock from '#friends/models/user_block'
 import type { FriendshipsOverview, RequestFriendshipInput } from '#friends/types/friendship_service'
 import User from '#users/models/user'
 
@@ -70,6 +71,17 @@ export default class FriendshipService {
     const addressee = await User.findBy('username', username.trim().toLowerCase().replace(/^@/, ''))
     if (!addressee) throw new FriendshipException('friends.errors.not_found')
     if (addressee.uuid === user.uuid) throw new FriendshipException('friends.errors.self')
+
+    const block = await UserBlock.query()
+      .whereIn('blocker_uuid', [user.uuid, addressee.uuid])
+      .whereIn('blocked_uuid', [user.uuid, addressee.uuid])
+      .orderByRaw('blocker_uuid = ? desc', [user.uuid])
+      .first()
+    if (block) {
+      // Whoever was blocked is never told: for them, the account cannot be found.
+      const mine = block.blockerUuid === user.uuid
+      throw new FriendshipException(mine ? 'friends.errors.blocked' : 'friends.errors.not_found')
+    }
 
     const existing = await Friendship.query()
       .where((query) =>

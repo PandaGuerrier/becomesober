@@ -193,6 +193,21 @@ export class RoleSchema extends BaseModel {
   declare uuid: string
 }
 
+export class UserBlockSchema extends BaseModel {
+  static $columns = ['blockedUuid', 'blockerUuid', 'createdAt', 'updatedAt', 'uuid'] as const
+  $columns = UserBlockSchema.$columns
+  @column()
+  declare blockedUuid: string
+  @column()
+  declare blockerUuid: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column({ isPrimary: true })
+  declare uuid: string
+}
+
 export class UserRoleSchema extends BaseModel {
   static $columns = ['createdAt', 'id', 'roleUuid', 'userUuid'] as const
   $columns = UserRoleSchema.$columns

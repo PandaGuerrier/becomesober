@@ -1,6 +1,8 @@
 import app from '@adonisjs/core/services/app'
 import emitter from '@adonisjs/core/services/emitter'
+import mail from '@adonisjs/mail/services/main'
 
+import UserReportNotification from '#friends/mails/user_report_notification'
 import PushTokenService from '#users/services/push_token_service'
 
 emitter.on('friends:request_sent', async ({ requesterName, addresseeUuid }) => {
@@ -42,4 +44,8 @@ emitter.on('friends:support_sent', async ({ senderName, recipientUuid }) => {
     body: `${senderName} pense à toi 💜`,
     data: { url: 'becomesober://friends' },
   })
+})
+
+emitter.on('friends:user_reported', async ({ reporterName, reportedName, reportedUuid }) => {
+  await mail.send(new UserReportNotification(reporterName, reportedName, reportedUuid))
 })

@@ -13,6 +13,7 @@ import { AvatarEditor } from '@/features/account/components/avatar-editor';
 import { ProfileForm } from '@/features/account/components/profile-form';
 import { useAuth } from '@/features/auth/providers/auth-provider';
 import { friendsApi } from '@/features/friends/api/friends-api';
+import { BlockedPeople } from '@/features/friends/components/blocked-people';
 import { helpApi } from '@/features/help/api/help-api';
 import { helpStorage } from '@/features/help/storage/help-storage';
 import { HelpLines } from '@/features/journey/components/help-lines';
@@ -127,6 +128,8 @@ export default function SettingsScreen() {
           <Button title="Supprimer mon compte" variant="ghost" loading={deleting} onPress={confirmDeleteAccount} />
         </View>
       )}
+
+      {token && <BlockedPeople token={token} />}
 
       <View className="gap-3">
         <SectionLabel>Mes données</SectionLabel>

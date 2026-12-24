@@ -23,6 +23,16 @@ router
       .delete('/friends/:id', [api.Friends, 'destroy'])
       .where('id', router.matchers.uuid())
       .as('friends.destroy')
+    // Here too, :id is the other person's account.
+    router
+      .post('/friends/:id/block', [api.Blocks, 'store'])
+      .where('id', router.matchers.uuid())
+      .as('blocks.store')
+    router.get('/blocks', [api.Blocks, 'index']).as('blocks.index')
+    router
+      .delete('/blocks/:id', [api.Blocks, 'destroy'])
+      .where('id', router.matchers.uuid())
+      .as('blocks.destroy')
   })
   .prefix('/api/v1')
   .as('api')

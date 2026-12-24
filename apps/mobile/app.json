@@ -12,7 +12,7 @@
       "bundleIdentifier": "com.pandaguerrier.becomesober",
       "usesAppleSignIn": true,
       "appleTeamId": "7X9HX352A7",
-      "buildNumber": "2",
+      "buildNumber": "3",
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,

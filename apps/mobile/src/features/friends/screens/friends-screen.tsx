@@ -16,7 +16,7 @@ import { dayLabel, duration } from '@/features/journey/lib/time';
 import { errorMessage } from '@/lib/error-message';
 import { haptics } from '@/lib/haptics';
 
-import { friendsApi, type Friend, type FriendsOverview } from '../api/friends-api';
+import { friendsApi, type Friend, type FriendRef, type FriendsOverview } from '../api/friends-api';
 import { FlyingHeart, type HeartLaunch } from '../components/flying-heart';
 import { FriendAvatar } from '../components/friend-avatar';
 
@@ -135,6 +135,36 @@ function FriendsList() {
       },
     ]);
 
+  const confirmBlock = (person: FriendRef, report: boolean) =>
+    Alert.alert(
+      report ? `Signaler ${person.name} ?` : `Bloquer ${person.name} ?`,
+      report
+        ? "L'équipe BecomeSober va regarder ce compte. Cette personne sera aussi bloquée."
+        : 'Vous ne verrez plus vos compteurs, et cette personne ne pourra plus te demander en ami.',
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: report ? 'Signaler' : 'Bloquer',
+          style: 'destructive',
+          onPress: () =>
+            act(friendsApi.block(token, person.id, report), () => {
+              haptics.warning();
+              if (report) Alert.alert('Merci', "Ton signalement a été envoyé à l'équipe.");
+            }),
+        },
+      ],
+    );
+
+  const openMenu = (person: FriendRef, remove?: () => void) => {
+    haptics.light();
+    Alert.alert(person.name, undefined, [
+      ...(remove ? [{ text: 'Retirer de mes amis', onPress: remove }] : []),
+      { text: 'Bloquer', onPress: () => confirmBlock(person, false) },
+      { text: 'Signaler', style: 'destructive', onPress: () => confirmBlock(person, true) },
+      { text: 'Annuler', style: 'cancel' },
+    ]);
+  };
+
   return (
     <NightScreen>
       <SafeAreaView edges={['top']} className="flex-1">
@@ -184,6 +214,7 @@ function FriendsList() {
                     size="sm"
                     onPress={() => act(friendsApi.accept(token, request.friendshipId), haptics.success)}
                   />
+                  <MoreButton name={request.name} onPress={() => openMenu(request)} />
                 </View>
               ))}
             </View>
@@ -195,7 +226,7 @@ function FriendsList() {
                 <FriendRow
                   key={friend.friendshipId}
                   friend={friend}
-                  onRemove={() => confirmRemove(friend)}
+                  onMenu={() => openMenu(friend, () => confirmRemove(friend))}
                   onSupport={(x, y) => support(friend, x, y)}
                 />
               ))}
@@ -257,14 +288,27 @@ function soberLabel(soberSince: string | null) {
   return elapsed < 0 ? `Commence le ${dayLabel(start)}` : `Sobre depuis ${duration(elapsed)}`;
 }
 
-/** Long press to remove. */
+/** Remove, block or report. */
+function MoreButton({ name, onPress }: { name: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Options pour ${name}`}
+      hitSlop={8}
+      onPress={onPress}
+      className="size-9 items-center justify-center active:opacity-70">
+      <SymbolView name={{ ios: 'ellipsis', android: 'more_vert', web: 'more_vert' }} size={20} tintColor="#ffffff" />
+    </Pressable>
+  );
+}
+
 function FriendRow({
   friend,
-  onRemove,
+  onMenu,
   onSupport,
 }: {
   friend: Friend;
-  onRemove: () => void;
+  onMenu: () => void;
   /** Called with the centre of the heart button, in window coordinates. */
   onSupport: (x: number, y: number) => void;
 }) {
@@ -274,13 +318,13 @@ function FriendRow({
 
   return (
     <Pressable
-      onLongPress={onRemove}
+      onLongPress={onMenu}
       accessibilityLabel={`${friend.name}. ${soberLabel(friend.soberSince)}`}
       accessibilityActions={[
         { name: 'support', label: 'Envoyer du soutien' },
-        { name: 'remove', label: 'Retirer cet ami' },
+        { name: 'menu', label: 'Retirer, bloquer ou signaler' },
       ]}
-      onAccessibilityAction={({ nativeEvent }) => (nativeEvent.actionName === 'remove' ? onRemove() : support())}
+      onAccessibilityAction={({ nativeEvent }) => (nativeEvent.actionName === 'menu' ? onMenu() : support())}
       className="flex-row items-center gap-3 py-1">
       <FriendAvatar friend={friend} size={60} />
       <View className="flex-1 gap-0.5">
@@ -304,6 +348,7 @@ function FriendRow({
           tintColor={ACCENT.light}
         />
       </Pressable>
+      <MoreButton name={friend.name} onPress={onMenu} />
     </Pressable>
   );
 }

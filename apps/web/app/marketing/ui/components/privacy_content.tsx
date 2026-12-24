@@ -44,7 +44,7 @@ export default function PrivacyContent() {
         <p>
           Si tu crées un compte, BecomeSober enregistre ton adresse e-mail (ou celle fournie par
           « Se connecter avec Apple », qui peut être masquée, et ton nom si tu le transmets), ton
-          pseudo, ta photo de profil si tu en ajoutes une, ta liste d'amis et la date depuis laquelle
+          pseudo, ta photo de profil si tu en ajoutes une, ta liste d'amis, les personnes que tu bloques et la date depuis laquelle
           tu es sobre. Cette date n'est montrée qu'aux amis que tu as acceptés. Comme elle peut
           renseigner sur ta santé, elle n'est enregistrée qu'avec ton accord, donné en créant ton
           compte, que tu peux retirer en le supprimant.
@@ -69,7 +69,7 @@ export default function PrivacyContent() {
         <h3>Services tiers</h3>
         <p>
           Les e-mails de connexion sont envoyés via Resend et les notifications via Expo,
-          Apple et Google. Les données sont hébergées par OVH, dans l'Union européenne.
+          Apple et Google. Les données sont hébergées par OVH, dans l'Union européenne, et les échanges avec l'app passent par le réseau de Cloudflare.
         </p>
       </section>
 

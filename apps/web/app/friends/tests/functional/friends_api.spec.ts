@@ -132,4 +132,74 @@ test.group('API /api/v1 friends (mobile)', (group) => {
     const tooMany = await support()
     tooMany.assertStatus(429)
   })
+
+  test('bloquer retire la personne et empêche toute nouvelle demande', async ({
+    client,
+    assert,
+  }) => {
+    const [ana, bob] = await UserFactory.createMany(2)
+    await befriend(client, ana, bob)
+
+    const block = await client
+      .post(`/api/v1/friends/${bob.uuid}/block`)
+      .bearerToken(await bearer(ana))
+    block.assertStatus(204)
+    events.assertNotEmitted('friends:user_reported')
+
+    const list = await client.get('/api/v1/friends').bearerToken(await bearer(bob))
+    assert.lengthOf(list.body().data.friends, 0)
+
+    // Bob is not told he was blocked: the account just cannot be found.
+    const ask = (from: User, to: User) =>
+      bearer(from).then((token) =>
+        client.post('/api/v1/friends').json({ username: to.username }).bearerToken(token)
+      )
+    const unknown = await client
+      .post('/api/v1/friends')
+      .json({ username: 'personne' })
+      .bearerToken(await bearer(bob))
+    const refused = await ask(bob, ana)
+    refused.assertStatus(422)
+    assert.equal(refused.body().message, unknown.body().message)
+    const mine = await ask(ana, bob)
+    mine.assertStatus(422)
+
+    const blocked = await client.get('/api/v1/blocks').bearerToken(await bearer(ana))
+    assert.deepEqual(
+      blocked.body().data.map((user: { id: string }) => user.id),
+      [bob.uuid]
+    )
+    const unblock = await client.delete(`/api/v1/blocks/${bob.uuid}`).bearerToken(await bearer(ana))
+    unblock.assertStatus(204)
+    const again = await ask(bob, ana)
+    again.assertStatus(200)
+  })
+
+  test("signaler prévient l'équipe et bloque", async ({ client, assert }) => {
+    const [ana, bob] = await UserFactory.createMany(2)
+    await client
+      .post('/api/v1/friends')
+      .json({ username: ana.username })
+      .bearerToken(await bearer(bob))
+
+    const report = await client
+      .post(`/api/v1/friends/${bob.uuid}/block`)
+      .json({ report: true })
+      .bearerToken(await bearer(ana))
+    report.assertStatus(204)
+    events.assertEmitted('friends:user_reported', ({ data }) => data.reportedUuid === bob.uuid)
+
+    const list = await client.get('/api/v1/friends').bearerToken(await bearer(ana))
+    assert.lengthOf(list.body().data.incoming, 0)
+  })
+
+  test("on ne peut bloquer que quelqu'un de sa liste", async ({ client }) => {
+    const [ana, bob] = await UserFactory.createMany(2)
+
+    const response = await client
+      .post(`/api/v1/friends/${bob.uuid}/block`)
+      .bearerToken(await bearer(ana))
+
+    response.assertStatus(404)
+  })
 })

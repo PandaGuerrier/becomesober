@@ -35,6 +35,15 @@ export const friendsApi = {
   support: (token: string, friendId: string) =>
     request<void>(`/friends/${friendId}/support`, { method: RequestTypes.POST, token }),
 
+  /** Ends the friendship or the request, and stops any new one. `report` also tells the team. */
+  block: (token: string, userId: string, report: boolean) =>
+    request<void>(`/friends/${userId}/block`, { method: RequestTypes.POST, body: { report }, token }),
+
+  blocked: (token: string) => request<{ data: FriendRef[] }>('/blocks', { token }),
+
+  unblock: (token: string, userId: string) =>
+    request<void>(`/blocks/${userId}`, { method: RequestTypes.DELETE, token }),
+
   /** The only thing about the journey the server ever gets: the date friends may see. */
   shareSobriety: (token: string, input: { since: string | null; askSupport: boolean }) =>
     request<void>('/sobriety', { method: RequestTypes.PUT, body: input, token }),

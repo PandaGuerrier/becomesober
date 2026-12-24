@@ -2,6 +2,7 @@
   "errors": {
     "not_found": "No BecomeSober account with this username.",
     "self": "That's your own username.",
+    "blocked": "You blocked this person. Unblock them in the settings to add them.",
     "already": "You're already friends.",
     "not_friends": "You can only support your friends.",
     "support_limit": "You've already sent several messages, give them a little time."
